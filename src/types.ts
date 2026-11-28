@@ -163,3 +163,39 @@ export type Area = {
   lat: number;
   lng: number;
 };
+
+export type CatalogEdits = {
+  created: Salon[];
+  services: Array<{ salonId: string; service: Service }>;
+  staff: Array<{ salonId: string; person: Staff }>;
+};
+
+export type CreateSalonInput = {
+  name: string;
+  focus: GenderFocus;
+  areaId: string;
+  address: string;
+  tagline: string;
+  about: string;
+  open: string;
+  close: string;
+  closedWeekdays: number[];
+  amenities: string[];
+};
+
+export type CreateServiceInput = {
+  salonId: string;
+  name: string;
+  category: ServiceCategory;
+  durationMin: number;
+  priceInr: number;
+  detail: string;
+};
+
+export type CreateStaffInput = {
+  salonId: string;
+  name: string;
+  role: string;
+  years: number;
+  specialties: string;
+};

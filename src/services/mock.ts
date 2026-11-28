@@ -1,17 +1,12 @@
-import { getCatalogSalon, catalog } from "../data/catalog";
+import { covers, portrait } from "../data/media";
 import { areaById } from "../data/locations";
 import { distanceKm } from "../lib/geo";
 import { canCancel, hoursToday, isOpenAt, parseIsoDate } from "../lib/format";
 import { buildSlots } from "../lib/slots";
-import type {
-  CreateBookingInput,
-  Salon,
-  SalonQuery,
-  SalonSummary,
-  Service,
-  Staff,
-} from "../types";
+import { firstError, salonFieldErrors, serviceFieldErrors, splitSpecialties, staffFieldErrors } from "../lib/studio";
+import type { CreateBookingInput, GenderFocus, Salon, SalonQuery, SalonSummary, Service, Staff } from "../types";
 import { currentBookings } from "./bridge";
+import { currentEdits, workingSalon, workingSalons } from "./catalogBridge";
 import { ApiError, type GroomlyApi } from "./contract";
 
 const DEMO_CODE = "482916";
@@ -29,7 +24,8 @@ export const mockApi: GroomlyApi = {
 
   async listSalons(query) {
     const now = new Date();
-    const ranked = catalog
+    const ranked = workingSalons()
+      .filter((salon) => salon.services.length > 0 && salon.staff.length > 0)
       .map((salon) => toSummary(salon, query.origin, now))
       .sort((a, b) => a.distanceKm - b.distanceKm);
 
@@ -59,7 +55,7 @@ export const mockApi: GroomlyApi = {
   },
 
   async getSalon(id) {
-    return getCatalogSalon(id);
+    return workingSalon(id);
   },
 
   async getSlots(query) {
@@ -140,10 +136,106 @@ export const mockApi: GroomlyApi = {
     }
     return { id, status: "cancelled" };
   },
+
+  async listManagedSalons() {
+    return [...workingSalons()].sort((a, b) => a.name.localeCompare(b.name));
+  },
+
+  async createSalon(input) {
+    const message = firstError(salonFieldErrors(input));
+    if (message) throw new ApiError(message);
+    let area;
+    try {
+      area = areaById(input.areaId);
+    } catch {
+      throw new ApiError("Choose an area.");
+    }
+    const used = new Set(workingSalons().map((salon) => salon.id));
+    const id = uniqueId(slug(input.name), used);
+    const gallery = galleryFor(input.focus);
+    const nudge = ((id.length + id.charCodeAt(0)) % 5 - 2) * 0.0012;
+    return {
+      id,
+      name: input.name.trim(),
+      focus: input.focus,
+      tagline: input.tagline.trim(),
+      about: input.about.trim(),
+      rating: 0,
+      reviewCount: 0,
+      areaId: area.id,
+      address: input.address.trim(),
+      lat: area.lat + nudge,
+      lng: area.lng + nudge,
+      hours: {
+        open: input.open,
+        close: input.close,
+        closedWeekdays: [...new Set(input.closedWeekdays)].sort((a, b) => a - b),
+      },
+      cover: gallery[0] ?? covers.shop,
+      gallery,
+      amenities: input.amenities,
+      services: [],
+      staff: [],
+      reviews: [],
+    } satisfies Salon;
+  },
+
+  async deleteSalon(id) {
+    if (!currentEdits().created.some((salon) => salon.id === id)) {
+      throw new ApiError("This salon is part of the original list.");
+    }
+    return { id };
+  },
+
+  async createService(input) {
+    const salon = workingSalon(input.salonId);
+    if (!salon) throw new ApiError("That salon is no longer listed.");
+    const message = firstError(serviceFieldErrors(input));
+    if (message) throw new ApiError(message);
+    const used = new Set(salon.services.map((service) => service.id));
+    return {
+      id: uniqueId(`${salon.id}-${slug(input.name)}`, used),
+      name: input.name.trim(),
+      category: input.category,
+      durationMin: input.durationMin,
+      priceInr: input.priceInr,
+      detail: input.detail.trim(),
+    } satisfies Service;
+  },
+
+  async deleteService(salonId, serviceId) {
+    const owned = currentEdits().services.some((item) => item.salonId === salonId && item.service.id === serviceId);
+    if (!owned) throw new ApiError("That style is part of the original list.");
+    return { salonId, serviceId };
+  },
+
+  async createStaff(input) {
+    const salon = workingSalon(input.salonId);
+    if (!salon) throw new ApiError("That salon is no longer listed.");
+    const message = firstError(staffFieldErrors(input));
+    if (message) throw new ApiError(message);
+    const used = new Set(salon.staff.map((person) => person.id));
+    const kind = salon.focus === "women" ? "women" : "men";
+    return {
+      id: uniqueId(`${salon.id}-${slug(input.name)}`, used),
+      name: input.name.trim(),
+      role: input.role,
+      years: input.years,
+      rating: 5,
+      photo: portrait(kind, salon.staff.length),
+      specialties: splitSpecialties(input.specialties),
+    } satisfies Staff;
+  },
+
+  async deleteStaff(salonId, staffId) {
+    const owned = currentEdits().staff.some((item) => item.salonId === salonId && item.person.id === staffId);
+    if (!owned) throw new ApiError("That barber is part of the original list.");
+    return { salonId, staffId };
+  },
 };
 
 function requireService(salonId: string, serviceId: string) {
-  const salon = getCatalogSalon(salonId);
+  const salon = workingSalon(salonId);
   if (!salon) throw new ApiError("That salon is no longer listed.");
   const service = salon.services.find((item) => item.id === serviceId);
   if (!service) throw new ApiError("That service is no longer listed.");
@@ -225,10 +317,35 @@ function matchesPrice(priceFrom: number, band: SalonQuery["priceBand"]) {
   return true;
 }
 
+function slug(value: string) {
+  const cleaned = value
+    .toLowerCase()
+    .replace(/['’]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
+  return cleaned || "salon";
+}
+
+function uniqueId(base: string, used: Set<string>) {
+  let id = base;
+  let count = 2;
+  while (used.has(id)) {
+    id = `${base}-${count}`;
+    count += 1;
+  }
+  return id;
+}
+
+function galleryFor(focus: GenderFocus) {
+  if (focus === "women") return [covers.floor, covers.colour, covers.mirrors];
+  if (focus === "unisex") return [covers.studio, covers.chairs, covers.wash];
+  return [covers.shop, covers.beard, covers.tools];
+}
+
 function matchesQuery(salon: SalonSummary, raw: string) {
   const q = raw.trim().toLowerCase();
   if (!q) return true;
-  const full = getCatalogSalon(salon.id);
+  const full = workingSalon(salon.id);
   const serviceNames = full?.services.map((service) => service.name).join(" ") ?? "";
   const haystack = `${salon.name} ${salon.area} ${salon.city} ${salon.tagline} ${serviceNames}`.toLowerCase();
   return haystack.includes(q);

@@ -13,6 +13,7 @@ const items = [
 
 function hidesNav(pathname: string) {
   if (pathname === "/splash" || pathname === "/login" || pathname === "/otp" || pathname === "/support") return true;
+  if (pathname.startsWith("/admin")) return true;
   if (pathname.startsWith("/salon/")) return true;
   if (pathname.startsWith("/book/")) return true;
   if (pathname.startsWith("/booked")) return true;

@@ -9,6 +9,8 @@ import { FavouritesScreen } from "./screens/Favourites";
 import { Home } from "./screens/Home";
 import { PayScreen } from "./screens/Pay";
 import { ProfileScreen, SupportScreen } from "./screens/Account";
+import { AdminSalonScreen, AdminScreen, NewSalonScreen } from "./screens/Admin";
+import { isStudioPhone } from "./lib/studio";
 import { SalonScreen } from "./screens/Salon";
 import { StaffScreen } from "./screens/Staff";
 import { TimeScreen } from "./screens/Time";
@@ -50,6 +52,12 @@ function RequireAuth() {
   return <Outlet />;
 }
 
+function RequireStudio() {
+  const phone = useAppStore((state) => state.session?.phone);
+  if (!isStudioPhone(phone)) return <Navigate to="/profile" replace />;
+  return <Outlet />;
+}
+
 export default function App() {
   const ready = useHydrated();
   if (!ready) return <div className="min-h-[100dvh] bg-ivory" />;
@@ -75,6 +83,11 @@ export default function App() {
               <Route path="/favourites" element={<FavouritesScreen />} />
               <Route path="/profile" element={<ProfileScreen />} />
               <Route path="/support" element={<SupportScreen />} />
+              <Route element={<RequireStudio />}>
+                <Route path="/admin" element={<AdminScreen />} />
+                <Route path="/admin/new" element={<NewSalonScreen />} />
+                <Route path="/admin/:id" element={<AdminSalonScreen />} />
+              </Route>
             </Route>
           </Route>
         </Route>

@@ -1,8 +1,9 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { seedBookings, seedFavourites } from "./data/seed";
-import type { Booking, Draft, Session } from "./types";
+import type { Booking, CatalogEdits, Draft, Salon, Service, Session, Staff } from "./types";
 import { bindBookings } from "./services/bridge";
+import { bindCatalog } from "./services/catalogBridge";
 
 type AppState = {
   session: Session | null;
@@ -13,6 +14,7 @@ type AppState = {
   draft: Draft | null;
   upiId: string;
   profileName: string;
+  edits: CatalogEdits;
   setPendingPhone: (phone: string | null) => void;
   setSession: (session: Session) => void;
   logout: () => void;
@@ -24,6 +26,12 @@ type AppState = {
   patchDraft: (patch: Partial<Draft>) => void;
   addBooking: (booking: Booking) => void;
   markCancelled: (id: string) => void;
+  addCreatedSalon: (salon: Salon) => void;
+  removeCreatedSalon: (id: string) => void;
+  addCatalogService: (salonId: string, service: Service) => void;
+  removeCatalogService: (salonId: string, serviceId: string) => void;
+  addCatalogStaff: (salonId: string, person: Staff) => void;
+  removeCatalogStaff: (salonId: string, staffId: string) => void;
 };
 
 export const useAppStore = create<AppState>()(
@@ -37,6 +45,7 @@ export const useAppStore = create<AppState>()(
       draft: null,
       upiId: "arjunmehta@okhdfcbank",
       profileName: "Arjun Mehta",
+      edits: { created: [], services: [], staff: [] },
       setPendingPhone: (pendingPhone) => set({ pendingPhone }),
       setSession: (session) => set({ session, pendingPhone: null, profileName: session.name }),
       logout: () => set({ session: null, pendingPhone: null, draft: null }),
@@ -65,6 +74,38 @@ export const useAppStore = create<AppState>()(
             booking.id === id ? { ...booking, status: "cancelled" } : booking,
           ),
         })),
+      addCreatedSalon: (salon) =>
+        set((state) => ({ edits: { ...state.edits, created: [salon, ...state.edits.created] } })),
+      removeCreatedSalon: (id) =>
+        set((state) => ({
+          edits: {
+            created: state.edits.created.filter((salon) => salon.id !== id),
+            services: state.edits.services.filter((item) => item.salonId !== id),
+            staff: state.edits.staff.filter((item) => item.salonId !== id),
+          },
+        })),
+      addCatalogService: (salonId, service) =>
+        set((state) => ({
+          edits: { ...state.edits, services: [...state.edits.services, { salonId, service }] },
+        })),
+      removeCatalogService: (salonId, serviceId) =>
+        set((state) => ({
+          edits: {
+            ...state.edits,
+            services: state.edits.services.filter((item) => !(item.salonId === salonId && item.service.id === serviceId)),
+          },
+        })),
+      addCatalogStaff: (salonId, person) =>
+        set((state) => ({
+          edits: { ...state.edits, staff: [...state.edits.staff, { salonId, person }] },
+        })),
+      removeCatalogStaff: (salonId, staffId) =>
+        set((state) => ({
+          edits: {
+            ...state.edits,
+            staff: state.edits.staff.filter((item) => !(item.salonId === salonId && item.person.id === staffId)),
+          },
+        })),
     }),
     {
       name: "groomly",
@@ -78,9 +119,11 @@ export const useAppStore = create<AppState>()(
         draft: state.draft,
         upiId: state.upiId,
         profileName: state.profileName,
+        edits: state.edits,
       }),
     },
   ),
 );
 
 bindBookings(() => useAppStore.getState().bookings);
+bindCatalog(() => useAppStore.getState().edits);

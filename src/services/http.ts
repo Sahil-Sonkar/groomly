@@ -1,4 +1,16 @@
-import type { Booking, CreateBookingInput, Salon, SalonSummary, SlotQuery, TimeSlot } from "../types";
+import type {
+  Booking,
+  CreateBookingInput,
+  CreateSalonInput,
+  CreateServiceInput,
+  CreateStaffInput,
+  Salon,
+  SalonSummary,
+  Service,
+  SlotQuery,
+  Staff,
+  TimeSlot,
+} from "../types";
 import { ApiError, type GroomlyApi } from "./contract";
 
 /**
@@ -10,6 +22,13 @@ import { ApiError, type GroomlyApi } from "./contract";
  * GET  /v1/salons/:id/slots
  * POST /v1/bookings
  * POST /v1/bookings/:id/cancel
+ * GET    /v1/admin/salons
+ * POST   /v1/admin/salons
+ * DELETE /v1/admin/salons/:id
+ * POST   /v1/admin/salons/:id/services
+ * DELETE /v1/admin/salons/:id/services/:serviceId
+ * POST   /v1/admin/salons/:id/staff
+ * DELETE /v1/admin/salons/:id/staff/:staffId
  */
 export function createHttpApi(baseUrl: string): GroomlyApi {
   const base = baseUrl.replace(/\/$/, "");
@@ -99,6 +118,49 @@ export function createHttpApi(baseUrl: string): GroomlyApi {
       return request<{ id: string; status: "cancelled" }>(`/v1/bookings/${encodeURIComponent(id)}/cancel`, {
         method: "POST",
       });
+    },
+
+    listManagedSalons() {
+      return request<Salon[]>("/v1/admin/salons");
+    },
+
+    createSalon(input: CreateSalonInput) {
+      return request<Salon>("/v1/admin/salons", {
+        method: "POST",
+        body: JSON.stringify(input),
+      });
+    },
+
+    deleteSalon(id) {
+      return request<{ id: string }>(`/v1/admin/salons/${encodeURIComponent(id)}`, { method: "DELETE" });
+    },
+
+    createService(input: CreateServiceInput) {
+      return request<Service>(`/v1/admin/salons/${encodeURIComponent(input.salonId)}/services`, {
+        method: "POST",
+        body: JSON.stringify(input),
+      });
+    },
+
+    deleteService(salonId, serviceId) {
+      return request<{ salonId: string; serviceId: string }>(
+        `/v1/admin/salons/${encodeURIComponent(salonId)}/services/${encodeURIComponent(serviceId)}`,
+        { method: "DELETE" },
+      );
+    },
+
+    createStaff(input: CreateStaffInput) {
+      return request<Staff>(`/v1/admin/salons/${encodeURIComponent(input.salonId)}/staff`, {
+        method: "POST",
+        body: JSON.stringify(input),
+      });
+    },
+
+    deleteStaff(salonId, staffId) {
+      return request<{ salonId: string; staffId: string }>(
+        `/v1/admin/salons/${encodeURIComponent(salonId)}/staff/${encodeURIComponent(staffId)}`,
+        { method: "DELETE" },
+      );
     },
   };
 }

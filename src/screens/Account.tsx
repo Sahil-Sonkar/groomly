@@ -5,6 +5,7 @@ import { LocationSheet } from "../components/LocationSheet";
 import { Button, Field, ScreenHeader, fieldClass } from "../components/ui";
 import { areas } from "../data/locations";
 import { formatPhone, isUpiId } from "../lib/format";
+import { isStudioPhone } from "../lib/studio";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { useAppStore } from "../store";
 
@@ -105,6 +106,15 @@ export function ProfileScreen() {
           </span>
           <CaretRight size={16} aria-hidden="true" />
         </button>
+        {isStudioPhone(session?.phone) ? (
+          <Link to="/admin" className="flex min-h-14 items-center justify-between rounded-[20px] bg-paper px-4">
+            <span>
+              <span className="block text-[15px] font-medium">Studio desk</span>
+              <span className="block text-[12px] text-mute">Add salons, barbers, and styles</span>
+            </span>
+            <CaretRight size={16} aria-hidden="true" />
+          </Link>
+        ) : null}
         <Link to="/support" className="flex min-h-14 items-center justify-between rounded-[20px] bg-paper px-4">
           <span className="text-[15px] font-medium">Support</span>
           <CaretRight size={16} aria-hidden="true" />

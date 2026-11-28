@@ -79,6 +79,9 @@ export function Photo({
 }
 
 export function Rating({ value, count }: { value: number; count?: number }) {
+  if (count === 0) {
+    return <span className="text-[13px] font-medium text-mute">New</span>;
+  }
   return (
     <span
       className="inline-flex items-center gap-1 text-[13px] font-medium text-ink"
