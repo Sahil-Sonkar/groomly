@@ -1,0 +1,170 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --color-ivory: #f7f4ee;
+  --color-ivory-deep: #efeae1;
+  --color-paper: #fffcf8;
+  --color-desk: #e4ddd0;
+  --color-charcoal: #1e1b17;
+  --color-charcoal-soft: #2c2824;
+  --color-ink: #241f1b;
+  --color-mute: #5e574e;
+  --color-line: #e3dcd0;
+  --color-copper: #a35638;
+  --color-copper-ink: #8c4328;
+  --color-copper-soft: #f3e4db;
+  --color-copper-bright: #e7c2b0;
+}
+
+/*
+  Shape system: cards 20px, inputs 16px, buttons and chips fully round.
+  One accent: copper. Charcoal carries primary actions. Ivory is the page.
+*/
+
+html {
+  background: #e4ddd0;
+  color: #241f1b;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: #e4ddd0;
+}
+
+button,
+a {
+  touch-action: manipulation;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+::selection {
+  background: #f3e4db;
+  color: #241f1b;
+}
+
+:focus-visible {
+  outline: 2px solid #8c4328;
+  outline-offset: 2px;
+}
+
+.nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-nav {
+  padding-bottom: calc(5.75rem + env(safe-area-inset-bottom));
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.rise {
+  animation: rise 700ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+.groomly-map {
+  position: relative;
+  z-index: 0;
+  isolation: isolate;
+  height: 100%;
+  min-height: 320px;
+  width: 100%;
+  background: #e7e1d6;
+}
+
+.groomly-map .leaflet-container {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  background: #e7e1d6;
+  font-family: inherit;
+}
+
+.groomly-map .leaflet-container img {
+  max-width: none !important;
+  max-height: none !important;
+}
+
+.groomly-pin span,
+.groomly-you span {
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: #8c4328;
+  box-shadow: 0 0 0 5px rgba(140, 67, 40, 0.22);
+}
+
+.groomly-pin.is-active span {
+  background: #1e1b17;
+  box-shadow: 0 0 0 6px rgba(30, 27, 23, 0.18);
+}
+
+.groomly-you span {
+  width: 14px;
+  height: 14px;
+  background: #1e1b17;
+  box-shadow: 0 0 0 5px rgba(30, 27, 23, 0.16);
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 16px;
+  background: #fffcf8;
+  color: #241f1b;
+  box-shadow: 0 12px 30px rgba(36, 31, 27, 0.12);
+}
+
+.leaflet-popup-content {
+  margin: 12px 14px;
+  font-family: "Plus Jakarta Sans", ui-sans-serif, sans-serif;
+}
+
+.leaflet-popup-tip {
+  background: #fffcf8;
+}
+
+.leaflet-control-attribution {
+  font-size: 10px;
+  background: rgba(247, 244, 238, 0.9) !important;
+}
+
+.overflow-x-auto {
+  scrollbar-width: none;
+}
+
+.overflow-x-auto::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise {
+    animation: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+  }
+}

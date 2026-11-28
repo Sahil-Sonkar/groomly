@@ -1,0 +1,19 @@
+{
+  "name": "Groomly",
+  "short_name": "Groomly",
+  "description": "Book men's, women's, and unisex salons across India.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f4ee",
+  "theme_color": "#1e1b17",
+  "lang": "en-IN",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
